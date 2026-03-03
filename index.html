@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FashionFit - Probador Virtual</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Relief:wght@400;700&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #A0D8FF;
+            --accent: #ff3e6c;
+        }
+        body {
+            font-family: "Roboto", sans-serif;
+            font-optical-sizing: auto;
+            font-style: normal;
+            font-variation-settings:"wdth" 100;
+            background-color: #A0D8FF;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        .loading-shimmer {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .preview-container {
+            aspect-ratio: 3/4;
+            position: relative;
+            overflow: hidden;
+            border-radius: 1rem;
+            background: #eee;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-20">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 glass px-4 py-4 mb-6">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-black tracking-tighter text-black">FASHION<span class="text-pink-600">FIT</span></h1>
+            <div class="flex gap-4">
+                <button class="p-2 rounded-full hover:bg-gray-100"><i class="fa-solid fa-user"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-8">
+        
+        <!-- Sección Izquierda: Configuración -->
+        <div class="space-y-6">
+            <!-- Paso 1: Tu Foto -->
+            <section class="bg-white p-6 rounded-2xl shadow-sm border">
+                <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+                    <span class="bg-black text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
+                    Sube tu foto
+                </h2>
+                <div id="userPhotoDrop" class="border-2 border-dashed border-gray-200 rounded-xl p-8 text-center cursor-pointer hover:border-pink-400 transition-colors">
+                    <input type="file" id="userPhotoInput" class="hidden" accept="image/*">
+                    <div id="userPhotoPreview" class="hidden w-full h-48 rounded-lg bg-cover bg-center mb-4"></div>
+                    <div id="uploadPlaceholder">
+                        <i class="fa-solid fa-camera text-3xl text-gray-400 mb-2"></i>
+                        <p class="text-sm text-gray-500">Hazte una foto de cuerpo completo o sube una imagen</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Paso 2: Buscar Prenda -->
+            <section class="bg-white p-6 rounded-2xl shadow-sm border">
+                <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+                    <span class="bg-black text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
+                    Busca una prenda
+                </h2>
+                <div class="flex gap-2 mb-4 overflow-x-auto pb-2">
+                    <button class="store-chip px-4 py-1 rounded-full border text-sm whitespace-nowrap active bg-black text-white" data-store="Zara">Zara</button>
+                    <button class="store-chip px-4 py-1 rounded-full border text-sm whitespace-nowrap" data-store="Mango">Mango</button>
+                    <button class="store-chip px-4 py-1 rounded-full border text-sm whitespace-nowrap" data-store="El Corte Inglés">El Corte Inglés</button>
+                </div>
+                <div class="relative">
+                    <input type="text" id="searchInput" placeholder="Ej: Vestido lino midi beige..." class="w-full p-3 pl-10 rounded-xl border focus:ring-2 focus:ring-pink-500 outline-none">
+                    <i class="fa-solid fa-search absolute left-3 top-4 text-gray-400"></i>
+                </div>
+                
+                <div id="searchResults" class="grid grid-cols-2 gap-3 mt-4 max-h-60 overflow-y-auto">
+                    <!-- Los resultados aparecerán aquí -->
+                </div>
+            </section>
+
+            <button id="generateBtn" class="w-full py-4 bg-black text-white rounded-2xl font-bold text-lg hover:bg-gray-800 transition-transform active:scale-95 shadow-xl disabled:opacity-50">
+                PROBAR AHORA
+            </button>
+        </div>
+
+        <!-- Sección Derecha: Resultado -->
+        <div class="space-y-4">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border h-full">
+                <h2 class="text-center font-bold text-gray-400 uppercase tracking-widest text-xs mb-4">Resultado del Probador</h2>
+                <div id="resultContainer" class="preview-container flex items-center justify-center">
+                    <div id="idleState" class="text-center p-8">
+                        <i class="fa-solid fa-wand-magic-sparkles text-5xl text-gray-200 mb-4"></i>
+                        <p class="text-gray-400">Configura tu foto y elige una prenda para ver la magia</p>
+                    </div>
+                    <div id="loadingState" class="hidden flex flex-col items-center">
+                        <div class="w-12 h-12 border-4 border-pink-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+                        <p class="font-medium">Nuestra IA está ajustando la prenda...</p>
+                    </div>
+                    <img id="finalImage" class="hidden w-full h-full object-cover rounded-lg" alt="Resultado">
+                </div>
+                <div id="actionButtons" class="hidden mt-4 grid grid-cols-2 gap-4">
+                    <button class="flex items-center justify-center gap-2 p-3 rounded-xl border hover:bg-gray-50">
+                        <i class="fa-solid fa-share"></i> Compartir
+                    </button>
+                    <button class="flex items-center justify-center gap-2 p-3 rounded-xl bg-pink-50 text-pink-600 font-bold border border-pink-100">
+                        <i class="fa-solid fa-cart-shopping"></i> Comprar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal de error -->
+    <div id="errorModal" class="fixed inset-0 bg-black/50 hidden z-[100] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full">
+            <h3 class="font-bold text-lg mb-2">Ups, algo salió mal</h3>
+            <p id="errorText" class="text-gray-600 mb-4"></p>
+            <button onclick="document.getElementById('errorModal').classList.add('hidden')" class="w-full py-2 bg-black text-white rounded-xl">Entendido</button>
+        </div>
+    </div>
+
+    <script type="module">
+        const apiKey = ""; // La clave se inyecta automáticamente en el entorno
+
+        let userImageBase64 = null;
+        let selectedGarmentImage = null;
+        let currentStore = "Zara";
+
+        // UI Elements
+        const userPhotoInput = document.getElementById('userPhotoInput');
+        const userPhotoDrop = document.getElementById('userPhotoDrop');
+        const userPhotoPreview = document.getElementById('userPhotoPreview');
+        const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+        const generateBtn = document.getElementById('generateBtn');
+        const resultContainer = document.getElementById('resultContainer');
+        const idleState = document.getElementById('idleState');
+        const loadingState = document.getElementById('loadingState');
+        const finalImage = document.getElementById('finalImage');
+        const actionButtons = document.getElementById('actionButtons');
+
+        // Manejo de carga de foto de usuario
+        userPhotoDrop.addEventListener('click', () => userPhotoInput.click());
+        
+        userPhotoInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    userImageBase64 = event.target.result.split(',')[1];
+                    userPhotoPreview.style.backgroundImage = `url(${event.target.result})`;
+                    userPhotoPreview.classList.remove('hidden');
+                    uploadPlaceholder.classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Cambio de tienda
+        document.querySelectorAll('.store-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                document.querySelectorAll('.store-chip').forEach(c => c.classList.remove('bg-black', 'text-white'));
+                chip.classList.add('bg-black', 'text-white');
+                currentStore = chip.dataset.store;
+                if(searchInput.value) performSearch();
+            });
+        });
+
+        // Búsqueda de prendas mediante Google Search Grounding
+        let searchTimeout;
+        searchInput.addEventListener('input', () => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(performSearch, 800);
+        });
+
+        async function performSearch() {
+            const query = searchInput.value;
+            if (query.length < 3) return;
+
+            searchResults.innerHTML = '<div class="col-span-2 text-center py-4">Buscando en catálogos...</div>';
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ 
+                            parts: [{ text: `Busca productos reales de la tienda ${currentStore} que coincidan con: ${query}. Devuelve un JSON con una lista de 4 objetos con 'nombre', 'precio' y 'descripcion_visual_para_generar_imagen'.` }] 
+                        }],
+                        tools: [{ "google_search": {} }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+
+                const data = await response.json();
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                const products = JSON.parse(text);
+
+                renderResults(products);
+            } catch (error) {
+                console.error(error);
+                searchResults.innerHTML = '<div class="col-span-2 text-red-500">Error al buscar. Inténtalo de nuevo.</div>';
+            }
+        }
+
+        function renderResults(products) {
+            searchResults.innerHTML = '';
+            products.forEach((product, idx) => {
+                const card = document.createElement('div');
+                card.className = "p-2 border rounded-xl cursor-pointer hover:border-pink-500 bg-gray-50 transition-all garment-card";
+                card.innerHTML = `
+                    <div class="aspect-square bg-gray-200 rounded-lg mb-2 flex items-center justify-center overflow-hidden">
+                        <i class="fa-solid fa-shirt text-gray-400"></i>
+                    </div>
+                    <p class="text-xs font-bold truncate">${product.nombre}</p>
+                    <p class="text-[10px] text-gray-500">${product.precio || 'Ver tienda'}</p>
+                `;
+                card.onclick = () => {
+                    document.querySelectorAll('.garment-card').forEach(c => c.classList.remove('border-pink-500', 'bg-pink-50'));
+                    card.classList.add('border-pink-500', 'bg-pink-50');
+                    selectedGarmentImage = product.descripcion_visual_para_generar_imagen;
+                };
+                searchResults.appendChild(card);
+            });
+        }
+
+        // Generar Prueba Virtual (AI Image to Image)
+        generateBtn.onclick = async () => {
+            if (!userImageBase64 || !selectedGarmentImage) {
+                showError("Necesitas subir tu foto y seleccionar una prenda primero.");
+                return;
+            }
+
+            idleState.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+            finalImage.classList.add('hidden');
+            actionButtons.classList.add('hidden');
+            generateBtn.disabled = true;
+
+            const prompt = `Realistic fashion photography of the person in the provided image wearing this specific garment: ${selectedGarmentImage}. 
+            The person's face and body shape must remain consistent with the input image. 
+            The background should be a clean, minimal interior or a stylish street setting. 
+            Maintain the exact style, color, and texture of the new clothing item. High resolution, professional lighting.`;
+
+            try {
+                const response = await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: prompt },
+                                { inlineData: { mimeType: "image/png", data: userImageBase64 } }
+                            ]
+                        }],
+                        generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+                    })
+                });
+
+                const result = await response.json();
+                const base64Image = result.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+
+                if (base64Image) {
+                    finalImage.src = `data:image/png;base64,${base64Image}`;
+                    finalImage.classList.remove('hidden');
+                    loadingState.classList.add('hidden');
+                    actionButtons.classList.remove('hidden');
+                } else {
+                    throw new Error("No se pudo generar la imagen.");
+                }
+
+            } catch (error) {
+                console.error(error);
+                showError("Hubo un error al procesar la imagen. Por favor, intenta de nuevo.");
+                loadingState.classList.add('hidden');
+                idleState.classList.remove('hidden');
+            } finally {
+                generateBtn.disabled = false;
+            }
+        };
+
+        async function fetchWithRetry(url, options, retries = 5) {
+            let delay = 1000;
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return response;
+                } catch (e) {}
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+            throw new Error("Failed after retries");
+        }
+
+        function showError(msg) {
+            document.getElementById('errorText').innerText = msg;
+            document.getElementById('errorModal').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
